@@ -12,8 +12,8 @@ export default async function handler(req, res) {
   }
 
   // Configurações do seu repositório (SUBSTITUA AQUI)
-  const OWNER = 'SEU_USUARIO_GITHUB';
-  const REPO = 'NOME_DO_SEU_REPOSITORIO';
+  const OWNER = 'alanlucenalima';
+  const REPO = 'ficha-holtz';
   const PATH = 'dados.json'; // Nome do arquivo que será salvo
 
   try {
