@@ -1,35 +1,34 @@
-// api/salvar.js
 export default async function handler(req, res) {
-
+  // 1. CONFIGURAÇÃO DE CORS (Permite o GitHub Pages acessar)
   res.setHeader('Access-Control-Allow-Origin', 'https://alanlucenalima.github.io');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
-  // TRATE A REQUISIÇÃO OPTIONS (preflight do navegador)
+  // 2. RESPOSTA AO PREFLIGHT (O navegador manda um OPTIONS antes do POST)
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
-  // Permite apenas requisições POST
+
+  // 3. BLOQUEIA OUTROS MÉTODOS
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Método não permitido' });
   }
 
-  // O token vem das Variáveis de Ambiente da Vercel (seguro!)
   const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
   if (!GITHUB_TOKEN) {
-    return res.status(500).json({ error: 'Token do GitHub não configurado' });
+    return res.status(500).json({ error: 'Token do GitHub não configurado na Vercel' });
   }
 
-  // Configurações do seu repositório (SUBSTITUA AQUI)
-  const OWNER = 'alanlucenalima';
-  const REPO = 'ficha-holtz';
-  const PATH = 'dados.json'; // Nome do arquivo que será salvo
+  // 4. CONFIGURAÇÕES DO REPOSITÓRIO
+  const OWNER = 'alanlucenalima'; 
+  const REPO = 'ficha-holtz'; 
+  const PATH = 'dados.json';
 
   try {
-    const { dados } = req.body; // Dados enviados pela ficha
+    const { dados } = req.body;
     const contentBase64 = Buffer.from(JSON.stringify(dados, null, 2)).toString('base64');
 
-    // 1. Tenta obter o SHA do arquivo atual (necessário para atualizar)
+    // Pega o SHA do arquivo atual (necessário para atualizar)
     let sha = null;
     const getRes = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${PATH}`, {
       headers: {
@@ -41,16 +40,13 @@ export default async function handler(req, res) {
     if (getRes.ok) {
       const fileData = await getRes.json();
       sha = fileData.sha;
-    } else if (getRes.status !== 404) {
-      // Se não for 404 (arquivo não existe), é um erro real
-      throw new Error(`Erro ao buscar arquivo: ${getRes.status}`);
     }
 
-    // 2. Cria ou atualiza o arquivo
+    // Cria ou atualiza o arquivo no GitHub
     const body = {
       message: 'Atualizando ficha via Vercel',
       content: contentBase64,
-      ...(sha && { sha }) // Inclui o SHA apenas se o arquivo já existir
+      ...(sha && { sha })
     };
 
     const putRes = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${PATH}`, {
@@ -65,10 +61,10 @@ export default async function handler(req, res) {
 
     if (!putRes.ok) {
       const errData = await putRes.json().catch(() => ({}));
-      throw new Error(errData.message || `Erro ${putRes.status} ao salvar`);
+      throw new Error(errData.message || `Erro ${putRes.status}`);
     }
 
-    return res.status(200).json({ success: true, message: 'Ficha salva no GitHub!' });
+    return res.status(200).json({ success: true, message: 'Ficha salva!' });
 
   } catch (error) {
     return res.status(500).json({ error: error.message });
