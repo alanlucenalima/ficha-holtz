@@ -129,49 +129,44 @@ $("#file").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;
 boot();
 </script>
 <script>
-// --- CONFIGURAÇÃO DE FICHAS ---
-// Aqui você define os IDs. O ID é o nome do arquivo que será criado no GitHub.
-const FICHAS = {
-  'holtz': 'dados-holtz.json',
-  'aaron': 'dados-aaron.json'
-};
-
-let fichaAtual = 'holtz'; // Ficha que abre por padrão
-
+// === CONFIGURAÇÃO ===
 const VERCEL_SALVAR = 'https://ficha-holtz-vercel.vercel.app/api/salvar';
 const VERCEL_CARREGAR = 'https://ficha-holtz-vercel.vercel.app/api/carregar';
 
-// --- FUNÇÃO PARA TROCAR DE FICHA ---
-async function trocarFicha(idFicha) {
-  // 1. Salva a ficha atual antes de trocar (opcional, mas seguro)
-  await salvarNoGitHub(true); // O 'true' significa que é um salvamento silencioso
-  
-  // 2. Muda o ID atual
-  fichaAtual = idFicha;
-  
-  // 3. Destaca o botão ativo
-  document.querySelectorAll('.btn-ficha').forEach(btn => {
-    btn.style.background = 'var(--sf)';
-    btn.style.color = 'var(--tx)';
-    btn.style.borderColor = 'var(--bd)';
-  });
-  event.target.style.background = 'var(--ac)';
-  event.target.style.color = '#fff';
-  event.target.style.borderColor = 'var(--ac)';
+// Lista de fichas. O ID é o que será usado no nome do arquivo.
+const FICHAS = ['holtz', 'aaron', 'outro-personagem']; 
+let fichaAtual = 'holtz';
 
-  // 4. Carrega os dados da nova ficha
-  await carregarFicha();
-}
+// === CRIA O MENU DE SELEÇÃO NA TELA ===
+const menuDiv = document.createElement('div');
+menuDiv.style.cssText = 'position:fixed; top:10px; left:50%; transform:translateX(-50%); z-index:9999; display:flex; gap:8px; background:rgba(0,0,0,0.8); padding:8px 12px; border-radius:99px;';
+FICHAS.forEach(ficha => {
+  const btn = document.createElement('button');
+  btn.textContent = ficha.charAt(0).toUpperCase() + ficha.slice(1); // Deixa a primeira letra maiúscula
+  btn.style.cssText = 'background:none; border:none; color:white; font-weight:bold; cursor:pointer; padding:4px 8px;';
+  if (ficha === fichaAtual) btn.style.color = '#ff3b3b'; // Destaca o ativo
+  
+  btn.onclick = async () => {
+    // Muda a ficha ativa
+    fichaAtual = ficha;
+    // Atualiza a cor dos botões
+    menuDiv.querySelectorAll('button').forEach(b => b.style.color = 'white');
+    btn.style.color = '#ff3b3b';
+    // Carrega os dados da nova ficha
+    await carregarFicha();
+  };
+  menuDiv.appendChild(btn);
+});
+document.body.appendChild(menuDiv);
 
-// --- FUNÇÃO DE CARREGAR ---
+// === FUNÇÃO PARA CARREGAR ===
 async function carregarFicha() {
   try {
-    const arquivo = FICHAS[fichaAtual];
-    // Passa o nome do arquivo como parâmetro na URL
-    const response = await fetch(`${VERCEL_CARREGAR}?arquivo=${arquivo}`);
+    // Busca o arquivo específico no GitHub
+    const response = await fetch(`${VERCEL_CARREGAR}?arquivo=dados-${fichaAtual}.json`);
     const result = await response.json();
     
-    // Limpa todos os campos antes de preencher (para não misturar fichas)
+    // Limpa todos os campos antes de preencher (para não misturar)
     document.querySelectorAll('.ed, input.in, textarea.in').forEach((el) => {
        if (el.value !== undefined) el.value = '';
        else el.innerHTML = '';
@@ -185,14 +180,16 @@ async function carregarFicha() {
           else el.innerHTML = result.dados[id];
         }
       });
-      console.log('Ficha ' + fichaAtual + ' carregada!');
+      console.log('✅ Ficha ' + fichaAtual + ' carregada!');
+    } else {
+      console.log('ℹ️ Nenhum dado salvo para ' + fichaAtual + ' ainda.');
     }
   } catch (error) {
     console.error('Erro ao carregar:', error);
   }
 }
 
-// --- FUNÇÃO DE SALVAR ---
+// === FUNÇÃO PARA SALVAR ===
 async function salvarNoGitHub(silencioso = false) {
   const dados = {};
   document.querySelectorAll('.ed, input.in, textarea.in').forEach((el, i) => {
@@ -202,11 +199,10 @@ async function salvarNoGitHub(silencioso = false) {
   });
 
   try {
-    const arquivo = FICHAS[fichaAtual];
     const response = await fetch(VERCEL_SALVAR, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ dados, arquivo }) // Envia o nome do arquivo junto
+      body: JSON.stringify({ dados: dados, arquivo: `dados-${fichaAtual}.json` }) // Envia o nome específico
     });
     const result = await response.json();
     
@@ -222,17 +218,15 @@ async function salvarNoGitHub(silencioso = false) {
   }
 }
 
-// --- INICIALIZAÇÃO ---
+// === BOTÃO DE SALVAR ===
 const btnSalvar = document.createElement('button');
-btnSalvar.textContent = '☁️ Salvar';
-btnSalvar.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:99;background:#28a745;color:#fff;border:0;border-radius:99px;padding:10px 16px;font:inherit;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3)';
+btnSalvar.textContent = '☁️ Salvar ' + fichaAtual.charAt(0).toUpperCase() + fichaAtual.slice(1);
+btnSalvar.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:9999;background:#28a745;color:#fff;border:0;border-radius:99px;padding:10px 16px;font:inherit;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3);';
 btnSalvar.onclick = () => salvarNoGitHub(false);
 document.body.appendChild(btnSalvar);
 
-// Inicia carregando a ficha padrão e deixando o botão ativo
+// === INICIALIZAÇÃO ===
+// Roda o carregamento da ficha padrão (Holtz) assim que abre
 carregarFicha();
-document.querySelector('.btn-ficha').style.background = 'var(--ac)';
-document.querySelector('.btn-ficha').style.color = '#fff';
-document.querySelector('.btn-ficha').style.borderColor = 'var(--ac)';
 </script>
 </body></html>
