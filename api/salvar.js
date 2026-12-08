@@ -57,7 +57,7 @@ export default async function handler(req, res) {
 
     if (!putRes.ok) {
       const errData = await putRes.json().catch(() => ({}));
-      throw new Error(errData.message || `Erro ${putRes.status}`);
+      throw new Error(`GitHub respondeu: ${errData.message || 'Erro'} (Status ${putRes.status})`);
     }
 
     return res.status(200).json({ success: true, message: 'Ficha salva!' });
